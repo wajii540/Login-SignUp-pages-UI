@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:login_page_ui/UI/app_text.dart';
@@ -8,8 +9,9 @@ import 'package:login_page_ui/utils/fonts.dart';
 class LoginPage extends StatelessWidget {
   LoginPage({super.key});
 
-  final TextEditingController phoneNoController = TextEditingController();
+  final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
+  final FirebaseAuth auth = FirebaseAuth.instance;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +42,7 @@ class LoginPage extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(right: 115),
                     child: appText(
-                      text: "Enter your mobile number",
+                      text: "Enter your email number",
                       fontSize: 15,
                       fontfamily: Appfonts.primaryfont,
                       fontWeight: FontWeight.w500,
@@ -48,9 +50,9 @@ class LoginPage extends StatelessWidget {
                   ),
                   SizedBox(height: 6),
                   Apptextform(
-                    controller: phoneNoController,
+                    controller: emailController,
                     hinttext: "Enter your Phone Number",
-                    keyboardType: TextInputType.number,
+                    keyboardType: TextInputType.emailAddress,
                     suffixIcon: Icon(
                       Icons.check_box_sharp,
                       color: Appcolors.c000000,
@@ -101,7 +103,36 @@ class LoginPage extends StatelessWidget {
                           ), // rounded corners
                         ),
                       ),
-                      onPressed: () {},
+                      onPressed: () async {
+                        final email = emailController.text.trim();
+                        final password = passwordController.text.trim();
+                        if (email.isEmpty || password.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: appText(
+                                text: "please filled required fields",
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        try {
+                          await auth.signInWithEmailAndPassword(
+                            email: email,
+                            password: password,
+                          );
+                          context.go("/homePge");
+                        } on FirebaseAuthException catch (e) {
+                          print("frebase error code : ${e.code}${e.message}");
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: appText(
+                                text: e.message ?? "login failed",
+                              ),
+                            ),
+                          );
+                        }
+                      },
                       child: appText(
                         text: "Login",
                         fontSize: 18,

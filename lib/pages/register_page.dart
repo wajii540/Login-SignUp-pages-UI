@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:login_page_ui/UI/app_text.dart';
@@ -13,6 +15,8 @@ class RegisterPage extends StatelessWidget {
   final TextEditingController passwordNoController = TextEditingController();
   final TextEditingController againpasswordNoController =
       TextEditingController();
+  final FirebaseAuth auth = FirebaseAuth.instance;
+  final FirebaseFirestore firestore = FirebaseFirestore.instance;
 
   @override
   Widget build(BuildContext context) {
@@ -121,7 +125,64 @@ class RegisterPage extends StatelessWidget {
                           ), // rounded corners
                         ),
                       ),
-                      onPressed: () => context.go("/"),
+                      onPressed: () async {
+                        final mobileNo = phoneNoController.text.trim();
+                        final email = emailNoController.text.trim();
+                        final password = passwordNoController.text.trim();
+                        final re_enter_pass =
+                            againpasswordNoController.text.trim();
+                        againpasswordNoController.text.trim();
+                        if (mobileNo.isEmpty ||
+                            email.isEmpty ||
+                            password.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: appText(
+                                text: "please filledall reqiured fields",
+                              ),
+                            ),
+                          );
+                          return;
+                        }
+                        if (password != re_enter_pass) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: appText(text: "password do not match"),
+                            ),
+                          );
+                          return;
+                        }
+                        try {
+                          final cred = await auth
+                              .createUserWithEmailAndPassword(
+                                email: email,
+                                password: password,
+                              );
+                          final uid = cred.user?.uid;
+                          if (uid != null) {
+                            await firestore.collection("user").doc(uid).set({
+                              "mobile NO": mobileNo,
+                              "email": email,
+                              "creaditAt": FieldValue.serverTimestamp(),
+                            });
+                          }
+                          context.go("/loginPage");
+                          // You can add additional logic here, e.g., saving user info to Firestore
+                        } on FirebaseAuthException catch (e) {
+                          Navigator.of(context, rootNavigator: true).pop();
+                          print(
+                            "FirebaseAuthException during register: ${e.code}${e.message}",
+                          );
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: appText(
+                                text: e.message ?? "registerion failed",
+                              ),
+                            ),
+                          );
+                        }
+                      },
+
                       child: appText(
                         text: "Sign up",
                         fontSize: 18,
